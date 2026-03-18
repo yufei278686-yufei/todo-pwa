@@ -6,43 +6,50 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="四象限">
-<meta name="theme-color" content="#1C1C1E">
+<meta name="theme-color" content="#5585A8">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>四象限待办</title>
 <style>
 :root {
-  --bg: #1C1C1E;
-  --bg2: #2C2C2E;
-  --bg3: #3A3A3C;
+  --bg: transparent;
+  --bg2: rgba(255,255,255,0.18);
+  --bg3: rgba(255,255,255,0.12);
   --text: #FFFFFF;
-  --text2: #EBEBF5CC;
-  --text3: #EBEBF580;
-  --sep: #38383A;
-  --p1: #FF3B30;
-  --p2: #FF9500;
-  --p3: #FFD60A;
-  --p4: #636366;
-  --q1: #FF3B30;
-  --q2: #FF9500;
-  --q3: #007AFF;
-  --q4: #636366;
-  --work: #007AFF;
-  --growth: #30D158;
-  --family: #BF5AF2;
-  --life: #FF6369;
+  --text2: rgba(255,255,255,0.88);
+  --text3: rgba(255,255,255,0.55);
+  --sep: rgba(255,255,255,0.18);
+  --p1: #FF6B6B;
+  --p2: #FFB347;
+  --p3: #FFE066;
+  --p4: rgba(255,255,255,0.45);
+  --q1: #FF6B6B;
+  --q2: #FFB347;
+  --q3: #74B9E8;
+  --q4: rgba(255,255,255,0.45);
+  --work: #74B9E8;
+  --growth: #7DD9A8;
+  --family: #C9A8E8;
+  --life: #F0A8B8;
   --nav-h: 83px;
   --safe-top: env(safe-area-inset-top, 44px);
   --safe-bot: env(safe-area-inset-bottom, 34px);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, 'PingFang SC', sans-serif; overflow: hidden; }
+html, body {
+  height: 100%;
+  background: linear-gradient(150deg, #A8C5D8 0%, #7AAABE 35%, #5585A8 65%, #3D6A88 100%);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: -apple-system, 'PingFang SC', sans-serif;
+  overflow: hidden;
+}
 
 /* Layout */
 #app { display: flex; flex-direction: column; height: 100%; }
 #header {
   padding: calc(var(--safe-top) + 12px) 16px 0;
-  background: var(--bg);
+  background: transparent;
   position: relative; z-index: 10;
 }
 #header h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
@@ -55,11 +62,13 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 .chip {
   flex-shrink: 0; padding: 6px 14px; border-radius: 20px;
   font-size: 13px; font-weight: 500; cursor: pointer;
-  background: var(--bg2); color: var(--text2); border: none; outline: none;
+  background: rgba(255,255,255,0.22); color: var(--text2);
+  border: 1px solid rgba(255,255,255,0.25); outline: none;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   transition: all .15s;
 }
-.chip.active { color: #fff; }
-.chip[data-dim="all"].active { background: var(--bg3); color: #fff; }
+.chip.active { color: #fff; border-color: transparent; }
+.chip[data-dim="all"].active { background: rgba(255,255,255,0.35); color: #fff; }
 .chip[data-dim="work"].active { background: var(--work); }
 .chip[data-dim="growth"].active { background: var(--growth); }
 .chip[data-dim="family"].active { background: var(--family); }
@@ -73,8 +82,8 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 #nav {
   position: fixed; bottom: 0; left: 0; right: 0; height: var(--nav-h);
   padding-bottom: var(--safe-bot);
-  background: rgba(28,28,30,0.85); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-  border-top: 1px solid var(--sep);
+  background: rgba(50,90,120,0.55); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  border-top: 1px solid rgba(255,255,255,0.2);
   display: flex; align-items: flex-start; padding-top: 8px;
   z-index: 100;
 }
@@ -103,7 +112,7 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 .section-header {
   display: flex; align-items: center; gap: 8px;
   padding: 16px 16px 8px; position: sticky; top: 0;
-  background: var(--bg); z-index: 5;
+  background: transparent; z-index: 5;
 }
 .section-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 .section-title { font-size: 15px; font-weight: 600; }
@@ -111,12 +120,16 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 
 .task-card {
   margin: 0 16px 8px;
-  background: var(--bg2); border-radius: 12px;
+  background: rgba(255,255,255,0.14);
+  border: 1px solid rgba(255,255,255,0.22);
+  border-radius: 14px;
   overflow: hidden; position: relative;
 }
 .task-inner {
   padding: 12px 14px; display: flex; align-items: flex-start; gap: 12px;
-  position: relative; z-index: 2; background: var(--bg2);
+  position: relative; z-index: 2;
+  background: rgba(255,255,255,0.18);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   transition: transform .25s ease;
 }
 .task-check {
@@ -167,7 +180,10 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 /* Matrix View */
 .matrix-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px; }
 .quadrant {
-  background: var(--bg2); border-radius: 14px; padding: 12px;
+  background: rgba(255,255,255,0.16);
+  border: 1px solid rgba(255,255,255,0.22);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-radius: 14px; padding: 12px;
   min-height: 140px; position: relative;
 }
 .quadrant-label {
@@ -189,7 +205,12 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
   color: var(--text2); font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center;
 }
 .journal-date-label { font-size: 16px; font-weight: 600; }
-.journal-section { background: var(--bg2); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+.journal-section {
+  background: rgba(255,255,255,0.16);
+  border: 1px solid rgba(255,255,255,0.22);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-radius: 14px; padding: 14px; margin-bottom: 12px;
+}
 .journal-section-title {
   font-size: 13px; font-weight: 600; color: var(--text3);
   text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px;
@@ -197,8 +218,8 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 }
 .journal-section-icon { font-size: 16px; }
 .journal-textarea {
-  width: 100%; background: var(--bg3); border: none; border-radius: 10px;
-  color: var(--text); font-size: 15px; font-family: inherit;
+  width: 100%; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 10px; color: var(--text); font-size: 15px; font-family: inherit;
   padding: 10px 12px; resize: none; outline: none; line-height: 1.5;
   min-height: 72px;
 }
@@ -217,7 +238,10 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 #overlay.show { display: block; }
 #sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 201;
-  background: var(--bg2); border-radius: 20px 20px 0 0;
+  background: rgba(55,95,130,0.82);
+  backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
+  border-radius: 20px 20px 0 0;
+  border-top: 1px solid rgba(255,255,255,0.25);
   padding: 0 0 calc(var(--safe-bot) + 16px);
   transform: translateY(100%); transition: transform .35s cubic-bezier(.32,1,.4,1);
   max-height: 92vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
@@ -229,23 +253,25 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 .form-row { margin-bottom: 16px; }
 .form-label { font-size: 13px; color: var(--text3); margin-bottom: 6px; font-weight: 500; }
 .form-input {
-  width: 100%; background: var(--bg3); border: none; border-radius: 10px;
-  color: var(--text); font-size: 16px; font-family: inherit;
+  width: 100%; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 10px; color: var(--text); font-size: 16px; font-family: inherit;
   padding: 12px 14px; outline: none;
 }
 .form-input::placeholder { color: var(--text3); }
 .form-input:focus { box-shadow: 0 0 0 2px var(--p2); }
 .toggle-row { display: flex; gap: 10px; }
 .toggle-btn {
-  flex: 1; padding: 10px 0; border-radius: 10px; border: 2px solid var(--bg3);
-  background: var(--bg3); color: var(--text2); font-size: 14px; font-weight: 500;
+  flex: 1; padding: 10px 0; border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.1); color: var(--text2); font-size: 14px; font-weight: 500;
   cursor: pointer; text-align: center; transition: all .15s;
 }
 .toggle-btn.active { border-color: var(--p2); background: rgba(255,149,0,.15); color: var(--p2); }
 .seg-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .seg-btn {
   flex: 1; min-width: 0; padding: 8px 0; border-radius: 10px;
-  border: 2px solid var(--bg3); background: var(--bg3);
+  border: 1px solid rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.1);
   color: var(--text2); font-size: 13px; font-weight: 600;
   cursor: pointer; text-align: center; transition: all .15s; white-space: nowrap;
 }
