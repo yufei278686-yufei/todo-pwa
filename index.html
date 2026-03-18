@@ -294,6 +294,17 @@ html, body {
   border-radius: 14px; font-size: 15px; font-weight: 500; cursor: pointer;
   margin-top: 8px;
 }
+.form-cal {
+  width: 100%; padding: 13px; background: rgba(116,185,232,.18); color: var(--work); border: none;
+  border-radius: 14px; font-size: 15px; font-weight: 500; cursor: pointer;
+  margin-top: 8px;
+}
+.cal-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 8px;
+  background: rgba(116,185,232,.2); color: var(--work);
+  border: none; cursor: pointer; margin-top: 6px;
+}
 </style>
 </head>
 <body>
@@ -385,6 +396,7 @@ html, body {
       <textarea class="form-input journal-textarea" id="f-note" placeholder="可选备注…" rows="3" style="min-height:72px"></textarea>
     </div>
     <button class="form-submit" id="f-submit">保存任务</button>
+    <button class="form-cal" id="f-cal" style="display:none">📆 导出到苹果日历</button>
     <button class="form-delete" id="f-delete" style="display:none">删除任务</button>
   </div>
 </div>
@@ -518,6 +530,7 @@ function taskCard(t) {
           ${t.dueDate ? `<span class="task-due${overdue ? ' overdue' : ''}">${overdue ? '⚠️ ' : '📅 '}${fmtDate(t.dueDate)}</span>` : ''}
         </div>
         ${t.note ? `<div style="font-size:12px;color:var(--text3);margin-top:5px;line-height:1.4">${escHtml(t.note)}</div>` : ''}
+        ${(t.dueDate || t.reminder) && !t.completed ? `<button class="cal-btn" data-action="cal" data-id="${t.id}">📆 加入苹果日历</button>` : ''}
       </div>
     </div>
   </div>`;
@@ -525,6 +538,77 @@ function taskCard(t) {
 
 function escHtml(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ─── Export to Calendar (.ics) ────────────────────────────────
+function exportToCalendar(id) {
+  const data = loadData();
+  const t = data.todos.find(t => t.id === id);
+  if (!t) return;
+
+  const now = new Date();
+  const stamp = fmtIcsDate(now);
+  let dtstart, dtend, isAllDay = false;
+
+  if (t.reminder) {
+    // 有具体提醒时间 → 创建30分钟事件
+    const start = new Date(t.reminder);
+    const end = new Date(start.getTime() + 30 * 60 * 1000);
+    dtstart = fmtIcsDateTime(start);
+    dtend = fmtIcsDateTime(end);
+  } else if (t.dueDate) {
+    // 只有截止日期 → 全天事件
+    isAllDay = true;
+    const [y, m, d] = t.dueDate.split('-');
+    dtstart = `${y}${m}${d}`;
+    const next = new Date(t.dueDate + 'T00:00:00');
+    next.setDate(next.getDate() + 1);
+    dtend = `${next.getFullYear()}${String(next.getMonth()+1).padStart(2,'0')}${String(next.getDate()).padStart(2,'0')}`;
+  } else return;
+
+  const qName = Q_NAMES[getQ(t)];
+  const dimName = t.dimension ? DIM_NAMES[t.dimension] : '';
+  const desc = [
+    t.note || '',
+    `象限：${qName}`,
+    dimName ? `维度：${dimName}` : '',
+    `优先级：P${t.priority || 4}`
+  ].filter(Boolean).join('\\n');
+
+  const alarm = t.reminder ? `BEGIN:VALARM\r\nTRIGGER:-PT15M\r\nACTION:DISPLAY\r\nDESCRIPTION:任务提醒：${t.title}\r\nEND:VALARM\r\n` : '';
+
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//四象限待办//CN',
+    'CALSCALE:GREGORIAN',
+    'BEGIN:VEVENT',
+    `UID:${t.id}@sxxtodo`,
+    `DTSTAMP:${stamp}`,
+    isAllDay ? `DTSTART;VALUE=DATE:${dtstart}` : `DTSTART:${dtstart}`,
+    isAllDay ? `DTEND;VALUE=DATE:${dtend}` : `DTEND:${dtend}`,
+    `SUMMARY:${t.title}`,
+    `DESCRIPTION:${desc}`,
+    alarm.trim(),
+    'END:VEVENT',
+    'END:VCALENDAR'
+  ].filter(Boolean).join('\r\n');
+
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${t.title.slice(0, 20)}.ics`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('已导出，在「文件」App 中打开即可添加到日历 📆');
+}
+
+function fmtIcsDateTime(date) {
+  return date.toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+}
+function fmtIcsDate(date) {
+  return fmtIcsDateTime(date);
 }
 
 function bindTaskEvents(container) {
@@ -572,6 +656,7 @@ function bindTaskEvents(container) {
       if (action === 'toggle') toggleTodo(id);
       if (action === 'edit') openEdit(id);
       if (action === 'delete') deleteTodo(id);
+      if (action === 'cal') exportToCalendar(id);
     });
   });
 
@@ -738,6 +823,7 @@ function openEdit(id) {
   document.getElementById('f-reminder').value = t.reminder || '';
   document.getElementById('f-note').value = t.note || '';
   document.getElementById('f-delete').style.display = 'block';
+  document.getElementById('f-cal').style.display = (t.dueDate || t.reminder) ? 'block' : 'none';
   syncFormUI();
   showSheet();
 }
@@ -908,6 +994,9 @@ document.querySelectorAll('#sheet [data-dim]').forEach(b => {
 document.getElementById('f-submit').addEventListener('click', submitForm);
 document.getElementById('f-delete').addEventListener('click', () => {
   if (state.editId) { deleteTodo(state.editId); hideSheet(); }
+});
+document.getElementById('f-cal').addEventListener('click', () => {
+  if (state.editId) exportToCalendar(state.editId);
 });
 
 document.querySelectorAll('.chip').forEach(c => {
